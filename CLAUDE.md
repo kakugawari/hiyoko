@@ -2,8 +2,19 @@
 
 <!-- ここから: 新しいアプリを始めたら、この節を書き換える -->
 
-**まだ何も作っていない雛形の状態。** 最初の作業で、ここに
-「何のアプリか」「どう動かすか」「決めごと」を書き足すこと。
+**ひよこっち** ― 手のひらの育成ゲーム機。たまごが 1 分でかえり、ぽよ (1 時間) → ぴこ (1 日) → おとな (ねこまる / ぶよん。お世話の「しくじり」が 3 回までならねこまる) と育つ。
+A (えらぶ)・B (けってい)・C (もどる) の 3 ボタンで、ごはん・でんき・あそぶ・くすり・そうじ・ようす・しつけを選ぶ。アプリを閉じていても時間は進む (開いたときに 1 分ずつ追いつく。最大 14 日)。21〜7 時は寝る。
+
+- もとは Claude のチャットで作ったアーティファクト「ひよこっち」(`https://claude.ai/artifact/JesqJSt7Rg2B7pmg5CPHdv`)。`import-artifact.js` で分けて取り込んだ
+- 画面もロジックも `app.js` (canvas に 80x60 のドット絵を 5 倍で描く)。雛形の `core.js` / `core.test.js` は使わないので消した
+- 記録は `localStorage` の `tenorin-c1` (アーティファクトのときの名前のまま)。アーティファクトで遊んだ記録は引き継がれない
+- 取り込んだあとに直したこと (アーティファクトを直してもう一度取り込むときは、付け直す):
+  - `styles.css`: `html,body` を `height:100vh; position:relative` (落とし穴の表「ホーム画面から開くと下に帯」)
+  - `index.html`: theme-color を地の色 `#f7efe4` に。アイコン (`icon-192.png`) と `manifest.json` を読む
+  - `app.js`: `window.__app` (テストの入口) と `sw.js` の登録を足した
+  - アイコン (`icon.svg` → `apple-touch-icon.png`・`icon-192/512.png`。ピンクの本体の画面に「ぴこ」) と、ネット優先の `sw.js` を作った
+- 上の帯は `black-translucent` (雛形の決まり) なので、時計と電池の字は白。地が明るいクリーム色なので見えにくいかもしれない。**実機の写真で確かめる**
+- テストは昼の 12 時に時計を止めて動かす (`context.clock.install`)。夜に流すと寝ていて、ごはんをあげられないため
 
 <!-- ここまで -->
 
@@ -83,15 +94,14 @@ npm run test:ui    # ブラウザで実際に動かすテスト (要 npm i -D pl
 
 ```
 index.html / styles.css   画面
-core.js                   ロジック。DOM を触らない。ブラウザと node の両方で動く
-app.js                    操作・描画
-core.test.js              ロジックのテスト (node --test)
+app.js                    ゲームのすべて (ドット絵・時間の進み・お世話・効果音)
+sw.js / manifest.json     オフラインでも開けるようにする (ネット優先) / ホーム画面に置くための情報
 browser-test.js           ブラウザで動かすテスト
 serve.js                  開発用サーバー
 import-artifact.js        アーティファクト (1 枚の HTML) を上の形に分ける
 import-artifact.test.js   その道具のテスト
 make-icon.js              icon.svg から PNG のアイコンを作る (名前:大きさ で何枚でも)
-apple-touch-icon.png      その PNG (180x180)
+apple-touch-icon.png      その PNG (180x180)。icon-192/512.png も
 .github/workflows/pages.yml  main に入ったらテストして GitHub Pages に公開する
 ```
 
