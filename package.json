@@ -1,7 +1,7 @@
 {
-  "name": "app-template",
+  "name": "hiyoko",
   "version": "1.0.0",
-  "description": "ビルドなしで動くアプリの雛形 (進め方のルールつき)",
+  "description": "ひよこっち (手のひらの育成ゲーム)",
   "private": true,
   "scripts": {
     "start": "node serve.js",

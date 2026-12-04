@@ -130,21 +130,46 @@ async function run() {
     ok(/^#[0-9a-f]{6}$/i.test(bar.theme), `帯の色 (theme-color) が決めてある (${bar.theme})`);
 
     // ------------------------------------------------ ここにアプリごとの確認を足す
-    section('アプリの操作');
-    if (!(await phone.locator('#btnAction').count())) {
-      skip('雛形のボタンが無い (アーティファクトから取り込んだ)。アプリに合わせた確認をここに書く');
-    } else {
-    await phone.locator('#btnAction').tap();
-    await phone.waitForTimeout(120);
-    const after = await phone.evaluate(() => ({
-      count: window.__app.state().count,
-      shown: document.getElementById('result').textContent
-    }));
-    ok(after.count === 1 && after.shown !== '—', `ボタンを押すと結果が出る (${after.shown})`);
+    section('アプリの操作 (ひよこっち)');
+    {
+      // iPhone 16 Plus の大きさで、昼の 12 時に固定して開く (21〜7 時は寝ていて、ごはんをあげられないため)
+      const hctx = await browser.newContext({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 });
+      const noon = new Date(); noon.setHours(12, 0, 0, 0);
+      await hctx.clock.install({ time: noon });
+      const hp = await hctx.newPage();
+      hp.on('pageerror', (e) => errors.push('ひよこっち: ' + e.message));
+      await hp.goto(URL, { waitUntil: 'load' });
+      const st = () => hp.evaluate(() => { const S = window.__app.state(); return { stage: S.stage, hunger: S.hunger, mode: window.__app.mode(), sel: window.__app.sel() }; });
+      ok((await st()).stage === 'egg', 'はじめはたまご');
 
-    // 押した直後に表示が飛ばないか (CSS アニメーションの上書き事故よけ)
-    const jump = await measureJump(phone, '#result', 'document.getElementById("btnAction").click()');
-    ok(jump < 12, `押した直後に表示が飛ばない (最大ずれ ${jump}px)`);
+      // たまごは 1 分でかえる
+      await hp.evaluate(() => { window.__app.set({ born: Date.now() - 61000 }); window.__app.tick(); });
+      ok((await st()).stage === 'baby', 'たまごが 1 分でかえる');
+
+      // A でメニュー → B で「ごはん」→ B で「ごはん」をあげるとおなかが 1 ふえる
+      await hp.evaluate(() => window.__app.set({ hunger: 1, sleeping: false, light: true }));
+      await hp.waitForTimeout(2600); // かえったときの動き (2.2 秒) が終わるまで待つ
+      await hp.locator('#bA').tap();
+      const s1 = await st();
+      await hp.locator('#bB').tap();
+      const s2 = await st();
+      await hp.locator('#bB').tap();
+      const s3 = await st();
+      ok(s1.sel === 0 && s2.mode === 'sub' && s3.hunger === 2, `A・B・B でごはんをあげると、おなかが 1 ふえる (えらぶ ${s1.sel} → ${s2.mode} → おなか ${s3.hunger})`);
+
+      // 再読み込みしても育ったまま (localStorage に残る)
+      await hp.reload({ waitUntil: 'load' });
+      ok((await st()).stage === 'baby', '開き直しても、たまごに戻らない');
+
+      // 実機の安全域 (上 59・下 34) を入れても、本体・ボタン・下の字が画面に収まり、ボタンは押しやすい大きさ
+      const fit2 = await hp.evaluate(() => {
+        document.body.style.paddingTop = '59px'; document.body.style.paddingBottom = '34px';
+        const r = (q) => document.querySelector(q).getBoundingClientRect();
+        const o = { top: Math.round(r('#ring').top), bot: Math.round(r('.sub').bottom), btn: Math.round(Math.min(...['#bA', '#bB', '#bC'].map((q) => r(q + ' .gem').width))), lcd: Math.round(r('#lcd').width) };
+        document.body.style.paddingTop = ''; document.body.style.paddingBottom = ''; return o;
+      });
+      ok(fit2.top >= 59 && fit2.bot <= 932 - 34 && fit2.btn >= 44, `安全域を入れても画面に収まる (上 ${fit2.top}・下 ${fit2.bot})。A・B・C は ${fit2.btn}pt で押しやすい`);
+      await hctx.close();
     }
 
     // ------------------------------------------------ 明るい画面・暗い画面
